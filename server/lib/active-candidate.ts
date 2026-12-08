@@ -11,7 +11,7 @@ import { resolve, relative, join } from 'path';
 import { execFileSync } from 'child_process';
 import { assertSafeCandidateName } from './candidate-name.js';
 import { BIN } from './binaries.js';
-import { CONFIG_FILE } from './exercise-config.js';
+import { CONFIG_FILE, readExerciseConfig } from './exercise-config.js';
 import { currentExercisePath } from './default-exercise.js';
 
 /** Copy clean template files from git HEAD into destDir */
@@ -143,6 +143,27 @@ function refreshPlatformFiles(templatePath: string, workPath: string): void {
   if (existsSync(viteSrc) && existsSync(viteDest)) copyFile(viteSrc, viteDest);
 }
 
+/**
+ * An exercise that declares tests after a candidate's folder was made (or whose folder lost the file) would leave Run tests
+ * with "Could not find '<file>'". The test files are the exercise's, so any that is missing is copied back. A file that is
+ * there is left alone: the interviewer may have edited it, and a hidden one waits in .hidden/.
+ */
+function restoreMissingTestFiles(templatePath: string, workPath: string): void {
+  const tests = readExerciseConfig(templatePath).tests;
+  if (!tests) return;
+  for (const rel of tests.files) {
+    const from = resolve(templatePath, rel);
+    const to = resolve(workPath, rel);
+    if (!existsSync(from) || existsSync(to) || existsSync(resolve(workPath, '.hidden', rel))) continue;
+    try {
+      mkdirSync(resolve(to, '..'), { recursive: true });
+      copyFile(from, to);
+    } catch {
+      // Not fatal: Run tests then says the file is missing, as before
+    }
+  }
+}
+
 /** Project level settings override the interviewer's global ones, so no MCP server reaches the candidate's assistant */
 function disableMcpServers(workPath: string): void {
   try {
@@ -186,6 +207,7 @@ export function activateCandidate(
 
   cloneInstalledDependencies(templatePath, workPath);
   refreshPlatformFiles(templatePath, workPath);
+  restoreMissingTestFiles(templatePath, workPath);
   disableMcpServers(workPath);
 
   active = { candidateName, templatePath, workPath, exerciseId };
