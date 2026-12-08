@@ -288,17 +288,32 @@ elif [ "$TUNNEL_TYPE" = "cloudflared" ]; then
     TUNNEL_PID=$!
 fi
 
+# What this run's ngrok log says: url:<address>, busy (another ngrok is already online), auth (not signed in) or nothing yet.
+# The address is read from this run's own log, never from port 4040: that port can belong to an ngrok that was already running,
+# and its address would be sent to the candidate even though this run's ngrok failed. "busy" is checked before "auth" because
+# ngrok words the one-session limit as "authentication failed" (ERR_NGROK_108); ERR_NGROK_334 is "this address is already online".
+ngrok_state() {
+  local log="$1" url
+  [ -f "$log" ] || return 0
+  url=$(grep 'msg="started tunnel"' "$log" | grep -o 'url=https://[^ ]*' | head -1 | cut -d= -f2)
+  if [ -n "$url" ]; then echo "url:$url"; return 0; fi
+  if grep -q "ERR_NGROK_108\|ERR_NGROK_334\|simultaneous ngrok agent\|is already online" "$log"; then echo busy; return 0; fi
+  if grep -q "ERR_NGROK_4018\|authentication failed" "$log"; then echo auth; return 0; fi
+  return 0
+}
+
 step_tunnel() {
   [ "$TUNNEL_TYPE" = "none" ] && return 0
-  local url=""
+  local url="" state=""
   for i in $(seq 1 15); do
     if [ "$TUNNEL_TYPE" = "cloudflared" ]; then
       url=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' .logs/cloudflared.log 2>/dev/null | head -1)
     else
-      url=$(curl -s http://localhost:4040/api/tunnels 2>/dev/null | grep -o '"public_url":"https://[^"]*' | head -1 | cut -d'"' -f4)
-    fi
-    if [ -z "$url" ] && grep -q "ERR_NGROK_4018\|authentication failed" .logs/ngrok.log 2>/dev/null; then
-      echo "auth" > "$TUNNEL_URL_FILE"; return 0
+      state=$(ngrok_state .logs/ngrok.log)
+      case "$state" in
+        url:*) url="${state#url:}" ;;
+        busy|auth) echo "$state" > "$TUNNEL_URL_FILE"; return 0 ;;
+      esac
     fi
     [ -n "$url" ] && break
     sleep 2
@@ -351,10 +366,20 @@ fi
 echo ""
 
 TUNNEL_URL=$(cat "$TUNNEL_URL_FILE" 2>/dev/null)
+TUNNEL_FAILED=""
 if [ "$TUNNEL_URL" = "auth" ]; then
     TUNNEL_URL=""
+    TUNNEL_FAILED=1
     echo -e "${YELLOW}ngrok needs a free account: sign up with GitHub or Google at https://dashboard.ngrok.com/signup, copy your authtoken from https://dashboard.ngrok.com/get-started/your-authtoken and run:${NC}"
     echo -e "${YELLOW}  ngrok config add-authtoken <token>${NC}"
+    kill $TUNNEL_PID 2>/dev/null
+    TUNNEL_PID=""
+    TUNNEL_TYPE="none"
+elif [ "$TUNNEL_URL" = "busy" ]; then
+    TUNNEL_URL=""
+    TUNNEL_FAILED=1
+    echo -e "${YELLOW}ngrok did not open the tunnel: another ngrok is already online with your address (the free plan allows one at a time).${NC}"
+    echo -e "${YELLOW}Close it (run: pkill ngrok, or stop it on another machine at https://dashboard.ngrok.com/agents) and run make start again.${NC}"
     kill $TUNNEL_PID 2>/dev/null
     TUNNEL_PID=""
     TUNNEL_TYPE="none"
@@ -385,6 +410,9 @@ if [ -n "$TUNNEL_URL" ]; then
     echo ""
     print_box "SEND THIS LINK TO THE CANDIDATE ($TUNNEL_TYPE)" "${TUNNEL_URL}/#k=${TRIO_ACCESS_TOKEN}"
     echo -e "  ${DIM}Send the whole link. It is new for every interview and the old ones stop working.${NC}"
+    if [ "$TUNNEL_TYPE" = "ngrok" ]; then
+        echo -e "  ${DIM}On the free ngrok plan the candidate first sees an ngrok page and presses Visit Site (once).${NC}"
+    fi
     if [ "$TUNNEL_TYPE" = "cloudflared" ]; then
         echo -e "  ${YELLOW}A cloudflared quick tunnel holds back the chat's live stream (Agent mode). Claude Code, OpenCode and Pi in the terminal work. See SECURITY.md.${NC}"
     fi
@@ -392,7 +420,9 @@ elif [ "$TUNNEL_TYPE" != "none" ]; then
     echo -e "  Candidate           ${YELLOW}tunnel URL not detected, see .logs/${TUNNEL_TYPE}.log${NC}"
     help_hint
 else
-    if [ "$WANTED_TUNNEL" = "none" ]; then
+    if [ -n "$TUNNEL_FAILED" ]; then
+        echo -e "  Candidate           ${YELLOW}no tunnel was opened, see the message above${NC}"
+    elif [ "$WANTED_TUNNEL" = "none" ]; then
         echo -e "  Candidate           ${DIM}no tunnel (tunnel: none in interview.config.yaml)${NC}"
     else
         echo -e "  Candidate           ${DIM}$WANTED_TUNNEL is not installed (brew install $WANTED_TUNNEL), or run make config to pick another${NC}"

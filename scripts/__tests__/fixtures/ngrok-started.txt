@@ -1,0 +1,39 @@
+t=2026-12-08T15:02:06+0100 lvl=info msg="no configuration paths supplied"
+t=2026-12-08T15:02:06+0100 lvl=info msg="using configuration at default config path" path="/Users/someone/Library/Application Support/ngrok/ngrok.yml"
+t=2026-12-08T15:02:06+0100 lvl=info msg="open config file" path="/Users/someone/Library/Application Support/ngrok/ngrok.yml" err=nil
+t=2026-12-08T15:02:06+0100 lvl=info msg="FIPS 140 mode" enabled=false
+t=2026-12-08T15:02:06+0100 lvl=info msg="starting web service" obj=web addr=127.0.0.1:4040 allow_hosts=[]
+t=2026-12-08T15:02:06+0100 lvl=info msg="client session established" obj=tunnels.session
+t=2026-12-08T15:02:06+0100 lvl=info msg="tunnel session started" obj=tunnels.session
+t=2026-12-08T15:02:07+0100 lvl=info msg="started tunnel" obj=tunnels name=command_line addr=http://localhost:3999 url=https://example-name.ngrok-free.dev
+t=2026-12-08T15:02:07+0100 lvl=info msg="update available" obj=updater
+t=2026-12-08T15:02:07+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:08+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:08+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:08+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:09+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:10+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:11+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:11+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:11+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:12+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:13+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:14+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:14+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:14+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:15+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:16+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:17+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:17+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:18+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:19+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:20+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:20+0100 lvl=warn msg="failed to open private leg" id=000000000000 privaddr=localhost:3999 err="dial tcp [::1]:3999: connect: connection refused"
+t=2026-12-08T15:02:20+0100 lvl=info msg=start pg=/api/tunnels id=000000000000a004
+t=2026-12-08T15:02:20+0100 lvl=info msg=end pg=/api/tunnels id=000000000000a004 status=200 dur=136.458µs
+t=2026-12-08T15:02:20+0100 lvl=info msg="received stop request" obj=app stopReq="{err:<nil> restart:false}"
+t=2026-12-08T15:02:20+0100 lvl=info msg="session closing" obj=tunnels.session err=nil
+t=2026-12-08T15:02:20+0100 lvl=info msg="accept failed" obj=tunnels.session obj=csess id=000000000000 err="reconnecting session closed"
+t=2026-12-08T15:02:20+0100 lvl=info msg="failed to accept connection: Listener closed" obj=tunnels.session clientid=000000000000a380a9e302d583efd762
+t=2026-12-08T15:02:20+0100 lvl=warn msg="Stopping forwarder" name=command_line acceptErr="failed to accept connection: Listener closed"
+t=2026-12-08T15:02:20+0100 lvl=info msg="no more state changes" obj=tunnels.session
