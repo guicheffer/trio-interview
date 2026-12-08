@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { makeWorkspace, put, type Workspace } from '../../routes/__tests__/harness.js';
+import { writeAllowingReadOnly } from '../read-only-files.js';
 
 describe('activating a candidate whose folder is older than the exercise tests', () => {
   let ws: Workspace;
@@ -27,7 +28,7 @@ describe('activating a candidate whose folder is older than the exercise tests',
   test('leaves a test file that is there alone', async () => {
     const { activateCandidate } = await import('../active-candidate.js');
     const work = activateCandidate('maria', ws.exercise, 'demo');
-    writeFileSync(join(work, 'demo.test.js'), 'edited by the interviewer');
+    writeAllowingReadOnly(join(work, 'demo.test.js'), 'edited by the interviewer');   // the file is locked, so only the platform writes it
     activateCandidate('maria', ws.exercise, 'demo');
     expect(readFileSync(join(work, 'demo.test.js'), 'utf8')).toBe('edited by the interviewer');
   });

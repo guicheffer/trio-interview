@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { readExerciseConfig } from './exercise-config.js';
+import { protectLockedFiles, writeAllowingReadOnly } from './read-only-files.js';
 
 export interface FileEntry {
   name: string;
@@ -83,7 +84,7 @@ function hide(inWork: string, inHidden: string): void {
   if (!existsSync(inWork)) return;
   if (existsSync(inHidden)) {
     // A copy may already be stored aside (for example after a server restart), keep the one being edited
-    writeFileSync(inHidden, readFileSync(inWork));
+    writeAllowingReadOnly(inHidden, readFileSync(inWork));
     rmSync(inWork, { force: true });
   } else {
     move(inWork, inHidden);
@@ -111,6 +112,8 @@ export function applyVisibility(templatePath: string, candidate: string, exercis
       hidden.push(rel);
     }
   }
+  // A phase that was just released is a locked file too (phases/ is locked), so it is made read-only as it appears
+  protectLockedFiles(workRoot(candidate, exercise), readExerciseConfig(templatePath).lockedFiles);
   return { hidden, visible };
 }
 

@@ -12,6 +12,7 @@ import { execFileSync } from 'child_process';
 import { assertSafeCandidateName } from './candidate-name.js';
 import { BIN } from './binaries.js';
 import { CONFIG_FILE, readExerciseConfig } from './exercise-config.js';
+import { protectLockedFiles, writeAllowingReadOnly } from './read-only-files.js';
 import { currentExercisePath } from './default-exercise.js';
 
 /** Copy clean template files from git HEAD into destDir */
@@ -100,7 +101,7 @@ export function getActiveSession(): ActiveSession | null {
 }
 
 function copyFile(from: string, to: string): void {
-  writeFileSync(to, readFileSync(from));
+  writeAllowingReadOnly(to, readFileSync(from));
 }
 
 /** First time (or after a reset): restore the template from git and copy it into the candidate's folder */
@@ -208,6 +209,7 @@ export function activateCandidate(
   cloneInstalledDependencies(templatePath, workPath);
   refreshPlatformFiles(templatePath, workPath);
   restoreMissingTestFiles(templatePath, workPath);
+  protectLockedFiles(workPath, readExerciseConfig(templatePath).lockedFiles);
   disableMcpServers(workPath);
 
   active = { candidateName, templatePath, workPath, exerciseId };

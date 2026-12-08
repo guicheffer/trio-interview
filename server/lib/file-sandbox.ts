@@ -1,6 +1,7 @@
 import { resolve, relative, dirname, isAbsolute, sep } from 'path';
+import { writeAllowingReadOnly } from './read-only-files.js';
 import { lstatSync, realpathSync } from 'fs';
-import { readFile as fsReadFile, writeFile as fsWriteFile, readdir, lstat, mkdir, rename as fsRename, rm } from 'fs/promises';
+import { readFile as fsReadFile, readdir, lstat, mkdir, rename as fsRename, rm } from 'fs/promises';
 
 export class FileSandbox {
   private readonly exerciseRoot: string;
@@ -84,7 +85,8 @@ export class FileSandbox {
     }
 
     await mkdir(dir, { recursive: true });
-    return fsWriteFile(safePath, content, 'utf-8');
+    // A locked file is read-only on disk (see read-only-files.ts); the platform's write lifts that for the write and puts it back
+    writeAllowingReadOnly(safePath, content, 'utf-8');
   }
 
   private static readonly HIDDEN = new Set([
