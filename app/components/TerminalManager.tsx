@@ -17,6 +17,9 @@ interface TerminalTab {
 }
 
 interface TerminalManagerProps {
+  /** The project's files and how to open one, so file names in the output are links */
+  files?: string[];
+  onOpenFile?: (file: string) => void;
   collapsed: boolean;
   onToggle: () => void;
   onRunReady?: (fn: (cmd: string) => void) => void;

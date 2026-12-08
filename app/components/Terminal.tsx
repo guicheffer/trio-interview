@@ -7,8 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { classifyCommand, lastTestRun, parseSpecOutput, type CommandKind, type TestRun, type TestsConfig } from '../../shared/exercise-tests';
 import { useTerminalMenu } from '../lib/useTerminalMenu';
+import { registerFileLinks } from '../lib/terminalFileLinks';
 
 interface TerminalProps {
+  /** The project's files and how to open one: the file names the terminal prints become links */
+  files?: string[];
+  onOpenFile?: (file: string) => void;
   collapsed: boolean;
   onToggle: () => void;
   onRunReady?: (fn: (cmd: string) => void) => void;
@@ -51,7 +55,11 @@ function restoreSavedOutput(term: { write: (data: string) => void }, scrollKey: 
   }
 }
 
-export function Terminal({ collapsed, onToggle, onRunReady, onSendReady, tests, onTestRun, onClearReady, onStopReady, pendingCommand, onCommandExecuted, onPreviewUrl, onAppStarted, onAppStopped, runChallenge, hideHeader, persistKey, tabId, onServerStatus }: TerminalProps) {
+export function Terminal({ files, onOpenFile, collapsed, onToggle, onRunReady, onSendReady, tests, onTestRun, onClearReady, onStopReady, pendingCommand, onCommandExecuted, onPreviewUrl, onAppStarted, onAppStopped, runChallenge, hideHeader, persistKey, tabId, onServerStatus }: TerminalProps) {
+  const filesRef = useRef<string[]>([]);
+  const openRef = useRef(onOpenFile);
+  filesRef.current = files ?? [];
+  openRef.current = onOpenFile;
   const termRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<any>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -149,6 +157,7 @@ export function Terminal({ collapsed, onToggle, onRunReady, onSendReady, tests, 
       // Make URLs clickable, opens in new tab
       const webLinks = new WebLinksAddon();
       term.loadAddon(webLinks);
+      registerFileLinks(term, () => filesRef.current, () => openRef.current);
       term.open(termRef.current!);
       fitAddon.fit();
 

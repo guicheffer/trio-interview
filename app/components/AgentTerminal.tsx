@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useTerminalMenu } from '../lib/useTerminalMenu';
+import { registerFileLinks } from '../lib/terminalFileLinks';
 import { ClaudeCodeIcon } from './ClaudeCodeIcon';
 import { OpenCodeIcon } from './OpenCodeIcon';
 import { PiIcon } from './PiIcon';
@@ -10,6 +11,9 @@ import { PiIcon } from './PiIcon';
 interface AgentTerminalProps {
   interviewer: boolean;
   tool: 'claude-code' | 'opencode' | 'pi';
+  /** The project's files and how to open one: the file names the assistant prints become links */
+  files?: string[];
+  onOpenFile?: (file: string) => void;
   /** Candidate only: go back and pick another assistant */
   onChange?: () => void;
 }
@@ -18,7 +22,11 @@ interface AgentTerminalProps {
  * Claude Code in a real terminal. The server owns the process; every screen attached sees the same output and can type.
  * Nothing here says who typed, it is one terminal.
  */
-export function AgentTerminal({ interviewer, tool, onChange }: AgentTerminalProps) {
+export function AgentTerminal({ interviewer, tool, files, onOpenFile, onChange }: AgentTerminalProps) {
+  const filesRef = useRef<string[]>([]);
+  const openRef = useRef(onOpenFile);
+  filesRef.current = files ?? [];
+  openRef.current = onOpenFile;
   const termRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -58,6 +66,7 @@ export function AgentTerminal({ interviewer, tool, onChange }: AgentTerminalProp
       fit = new FitAddon();
       term.loadAddon(fit);
       term.loadAddon(new WebLinksAddon());
+      registerFileLinks(term, () => filesRef.current, () => openRef.current);
       term.open(termRef.current);
       xtermRef.current = term;
       fit.fit();
