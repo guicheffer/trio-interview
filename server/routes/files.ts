@@ -9,7 +9,8 @@ import { trimTrailingSlashes } from '../lib/shell-command.js';
 import { dirname, resolve as resolvePath } from 'path';
 import { readAiFiles, renameAiFiles } from '../lib/ai-files.js';
 import { changedSinceStart } from '../lib/changed-files.js';
-import { readFile as readFsFile, writeFile as writeFsFile } from 'fs/promises';
+import { readFile as readFsFile } from 'fs/promises';
+import { writeAllowingReadOnly } from '../lib/read-only-files.js';
 import { currentExerciseId, currentExercisePath } from '../lib/default-exercise.js';
 
 async function lockedPatterns(): Promise<string[]> {
@@ -193,7 +194,8 @@ export async function registerFileRoutes(server: FastifyInstance) {
       if (active && roleForRequest(request) === 'interviewer') {
         const aside = hiddenFilePath(active.candidateName, active.exerciseId, path);
         if (aside) {
-          await writeFsFile(aside, content, 'utf-8');
+          // A hidden file that is locked was made read-only before it was set aside; the interviewer may still edit it
+          writeAllowingReadOnly(aside, content, 'utf-8');
           return reply.send({ ok: true, hidden: true });
         }
       }
