@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { linkFiles, parseFileLink, resolveFile } from '../fileLinks';
+import { findFileMentions, linkFiles, parseFileLink, resolveFile } from '../fileLinks';
 
 const files = ['fibonacci.js', 'src/server/app.ts', 'src/client/App.tsx', 'a/index.ts', 'b/index.ts', 'plans/PLAN-1-x.md'];
 
@@ -36,5 +36,39 @@ describe('linkFiles', () => {
     expect(parseFileLink('trio-file:plans/PLAN-1-x.md')).toEqual({ file: 'plans/PLAN-1-x.md' });
     expect(parseFileLink('trio-file:src/server/app.ts#42')).toEqual({ file: 'src/server/app.ts', line: 42 });
     expect(parseFileLink('https://x.dev')).toBeNull();
+  });
+});
+
+describe('resolveFile aliases', () => {
+  test('resolves ./, @/ and ~/ prefixes and diff prefixes to the project file', () => {
+    expect(resolveFile('@/server/app.ts', files)).toBe('src/server/app.ts');
+    expect(resolveFile('~/client/App.tsx', files)).toBe('src/client/App.tsx');
+    expect(resolveFile('b/src/server/app.ts', files)).toBe('src/server/app.ts');
+    expect(resolveFile('@/index.ts', files)).toBeNull();
+  });
+  test('resolves an absolute path by the project file it ends with', () => {
+    expect(resolveFile('/Users/x/.solutions/maya/src/client/App.tsx', files)).toBe('src/client/App.tsx');
+    expect(resolveFile('/Users/x/.solutions/maya/a/index.ts', files)).toBe('a/index.ts');
+    expect(resolveFile('/etc/hosts.conf', files)).toBeNull();
+    expect(resolveFile('/tmp/x/fibonacci.js', files)).toBeNull();
+  });
+});
+
+describe('findFileMentions', () => {
+  test('finds files in tool output with their position and line', () => {
+    const line = '● Update(src/server/app.ts:12:3) and fibonacci.js';
+    const m = findFileMentions(line, files);
+    expect(m.map(x => [x.file, x.line, line.slice(x.start, x.end)])).toEqual([
+      ['src/server/app.ts', 12, 'src/server/app.ts:12:3'],
+      ['fibonacci.js', undefined, 'fibonacci.js'],
+    ]);
+  });
+  test('finds aliases and absolute paths, and leaves unknown and ambiguous names alone', () => {
+    expect(findFileMentions('edit @/server/app.ts', files).map(x => x.file)).toEqual(['src/server/app.ts']);
+    expect(findFileMentions('wrote /Users/x/.solutions/maya/plans/PLAN-1-x.md', files).map(x => x.file)).toEqual(['plans/PLAN-1-x.md']);
+    expect(findFileMentions('index.ts nope.ts https://example.com/app.ts', files)).toEqual([]);
+  });
+  test('does not link inside a longer name or a word', () => {
+    expect(findFileMentions('myfibonacci.js xfibonacci.jsx', files)).toEqual([]);
   });
 });

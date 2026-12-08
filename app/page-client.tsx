@@ -1209,6 +1209,8 @@ function InterviewPageContent() {
                   collapsed={terminalCollapsed}
                   onToggle={toggleTerminal}
                   sessionKey={baseKey}
+                  files={projectFiles}
+                  onOpenFile={openFile}
                   onRunReady={(runFn: (cmd: string) => void) => {
                     runAppRef.current = () => {
                       if (runChallenge?.start) {
@@ -1260,7 +1262,7 @@ function InterviewPageContent() {
               : agentMode.mode === null
               ? <AgentModePicker canChoose={agentMode.canChoose} interviewer={interviewerView} tools={agentMode.tools} onChoose={agentMode.choose} onRecheck={agentMode.recheck} />
               : agentMode.mode === 'claude-code' || agentMode.mode === 'opencode' || agentMode.mode === 'pi'
-              ? <AgentTerminal interviewer={interviewerView} tool={agentMode.mode} onChange={() => setConfirmChangeAssistant(true)} />
+              ? <AgentTerminal interviewer={interviewerView} tool={agentMode.mode} files={projectFiles} onOpenFile={openFile} onChange={() => setConfirmChangeAssistant(true)} />
               : <ChatInterface
                     chatKey={activeChatKey}
                     files={projectFiles}

@@ -4,12 +4,34 @@ export const FILE_LINK_PREFIX = 'trio-file:';
 const SKIP = /(`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\))/;
 const BARE = /(?<![\w/.@-])((?:[\w.-]+\/)*[\w.-]*\w\.[A-Za-z][A-Za-z0-9]{0,7})(?::(\d+))?(?![\w/-])/g;
 
-/** The file a mention points at: the full path, or a bare name when only one file has it */
+/** Shorthand prefixes a tool or a person writes in front of a project path: ./  @/  ~/  src alias roots */
+const ALIAS_PREFIX = /^(?:\.{1,2}\/|[@~]\/|[ab]\/(?=.*\/))/;
+
+/**
+ * The file a mention points at: the full path, a path with a shorthand prefix (`./x`, `@/x`, `~/x`), an absolute path that
+ * ends in a project file, or a bare name when only one file has it.
+ */
 export function resolveFile(mention: string, files: string[]): string | null {
   const name = mention.replace(/^\.\//, '');
   if (files.includes(name)) return name;
   const same = files.filter(f => f === name || f.endsWith(`/${name}`));
-  return same.length === 1 ? same[0] : null;
+  if (same.length === 1) return same[0];
+  if (same.length > 1) return null;
+  // `@/lib/x.ts` or `~/lib/x.ts`: the root is an alias, so the rest may sit under any folder (src/, app/ ...)
+  const stripped = name.replace(ALIAS_PREFIX, '');
+  if (stripped !== name && stripped !== '') {
+    const hit = files.filter(f => f === stripped || f.endsWith(`/${stripped}`));
+    if (hit.length === 1) return hit[0];
+  }
+  // An absolute path (what a tool prints) inside a candidate's folder: the longest project file it ends with, when only one does
+  if (name.startsWith('/') && name.includes('/.solutions/')) {
+    const hit = files.filter(f => name.endsWith(`/${f}`));
+    if (hit.length === 0) return null;
+    const longest = Math.max(...hit.map(f => f.length));
+    const best = hit.filter(f => f.length === longest);
+    return best.length === 1 ? best[0] : null;
+  }
+  return null;
 }
 
 const link = (label: string, file: string, line?: string) =>
@@ -47,4 +69,20 @@ export function parseFileLink(href: string | undefined): { file: string; line?: 
   if (!href?.startsWith(FILE_LINK_PREFIX)) return null;
   const [path, line] = href.slice(FILE_LINK_PREFIX.length).split('#');
   try { return { file: decodeURI(path), ...(line ? { line: Number(line) } : {}) }; } catch { return null; }
+}
+
+// A mention in terminal output: also absolute paths and the shorthand prefixes, with an optional :line and :column
+const TERM = /(?<![\w.@~/-])((?:[@~]?\/|\.{1,2}\/)?(?:[\w.@-]+\/)*[\w.-]*\w\.[A-Za-z][A-Za-z0-9]{0,7})(?::(\d+)(?::\d+)?)?(?![\w/-])/g;
+
+export interface FileMention { start: number; end: number; text: string; file: string; line?: number }
+
+/** The known files mentioned in one line of terminal output, with where each one sits in the line */
+export function findFileMentions(text: string, files: string[]): FileMention[] {
+  if (files.length === 0) return [];
+  const out: FileMention[] = [];
+  for (const m of text.matchAll(TERM)) {
+    const file = resolveFile(m[1], files);
+    if (file) out.push({ start: m.index!, end: m.index! + m[0].length, text: m[0], file, ...(m[2] ? { line: Number(m[2]) } : {}) });
+  }
+  return out;
 }
