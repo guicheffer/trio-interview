@@ -915,6 +915,12 @@ function InterviewPageContent() {
     showPanel(terminalPanelRef, setTerminalCollapsed);
     setTimeout(() => runAction('terminal:focus-input'), 120);
   }, [showPanel, terminalPanelRef]);
+  // The person who picks an assistant is about to type to it: the input of the chat, or the terminal of the program, takes the keyboard
+  const chooseAssistant = useCallback(async (mode: Parameters<typeof agentMode.choose>[0]) => {
+    const problem = await agentMode.choose(mode);
+    if (!problem) setTimeout(() => runAction('chat:focus'), 400);
+    return problem;
+  }, [agentMode]);
   const focusChat = useCallback(() => {
     showPanel(chatPanelRef, setChatCollapsed);
     setTimeout(() => runAction('chat:focus'), 120);
@@ -1296,7 +1302,7 @@ function InterviewPageContent() {
             {chatCollapsed
               ? <CollapsedChat onExpand={() => { chatPanelRef.current?.expand(); setChatCollapsed(false); }} />
               : agentMode.mode === null
-              ? <AgentModePicker canChoose={agentMode.canChoose} interviewer={interviewerView} tools={agentMode.tools} onChoose={agentMode.choose} onRecheck={agentMode.recheck} />
+              ? <AgentModePicker canChoose={agentMode.canChoose} interviewer={interviewerView} tools={agentMode.tools} onChoose={chooseAssistant} onRecheck={agentMode.recheck} />
               : agentMode.mode === 'claude-code' || agentMode.mode === 'opencode' || agentMode.mode === 'pi'
               ? <AgentTerminal interviewer={interviewerView} tool={agentMode.mode} files={projectFiles} onOpenFile={openFile} onChange={() => setConfirmChangeAssistant(true)} />
               : <ChatInterface
