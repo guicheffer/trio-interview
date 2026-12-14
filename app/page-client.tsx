@@ -11,6 +11,7 @@ import { useMultiChat } from './hooks/useMultiChat';
 import { useCandidate } from './hooks/useCandidate';
 import { useCollabOpen } from './hooks/useCollabOpen';
 import { useSessionStatus } from './hooks/useSessionStatus';
+import { InterviewEnded } from './components/InterviewEnded';
 import { useStickyTrue } from './hooks/useStickyTrue';
 import { useProjectFiles } from './hooks/useProjectFiles';
 import { useAiChanges } from './hooks/useAiChanges';
@@ -230,6 +231,9 @@ function InterviewPageContent() {
   }, []);
   // Back to the first page. The candidate keeps the name and the work; the interviewer picks the role again.
   const [confirmHome, setConfirmHome] = useState(false);
+  // Ending the interview: the interviewer confirms, then sees the summary page; the candidate's screen closes
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [showEnded, setShowEnded] = useState(false);
   const [confirmInactive, setConfirmInactive] = useState(false);
   const goHome = useCallback(() => {
     const keys = localStorage.getItem('trio_cc_role') === 'interviewer'
@@ -1071,6 +1075,7 @@ function InterviewPageContent() {
       <Header isConnected={isConnected && collabOpen} inactive={!sessionStatus.isActive} onResolveInactive={() => setConfirmInactive(true)} exerciseTitle={exerciseTitle}
         candidateName={candidateName} onEditName={() => setShowEditName(true)}
         interviewerView={interviewerView} onSwitchCandidate={switchCandidate} onGoHome={() => setConfirmHome(true)}
+        ended={sessionStatus.ended} onEndInterview={() => setConfirmEnd(true)} onOpenSummary={() => setShowEnded(true)}
         onSave={async () => {
           // Flush Monaco's latest content immediately before saving to .solutions/
           await monacoFlushRef.current?.();
@@ -1102,6 +1107,37 @@ function InterviewPageContent() {
           onCancel={() => setConfirmInactive(false)}
           onConfirm={resolveInactive}
         />
+      )}
+
+      {confirmEnd && (
+        <ConfirmDialog
+          title="End the interview?"
+          message={`${candidateName ?? 'The candidate'} loses access right away: the editor, the terminal and the assistant stop, and their screen says the interview is over. You can resume it, and write the summary afterwards.`}
+          confirmLabel="End interview"
+          danger
+          onCancel={() => setConfirmEnd(false)}
+          onConfirm={() => {
+            setConfirmEnd(false);
+            fetch('/api/interviewer/end', { method: 'POST' }).then(r => { if (r.ok) { sessionStatus.refresh(); setShowEnded(true); } }).catch(() => {});
+          }}
+        />
+      )}
+
+      {interviewerView && sessionStatus.ended && showEnded && (
+        <InterviewEnded
+          role="interviewer"
+          candidateName={candidateName}
+          exerciseTitle={exerciseTitle}
+          endedAt={sessionStatus.endedAt}
+          onClose={() => setShowEnded(false)}
+          onResume={() => {
+            fetch('/api/interviewer/end', { method: 'DELETE' }).then(() => { setShowEnded(false); sessionStatus.refresh(); }).catch(() => {});
+          }}
+        />
+      )}
+
+      {!interviewerView && sessionStatus.ended && (
+        <InterviewEnded role="candidate" candidateName={candidateName} endedAt={sessionStatus.endedAt} />
       )}
 
       {confirmHome && (

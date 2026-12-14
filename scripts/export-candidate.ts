@@ -785,6 +785,16 @@ function writeExport(name: string, exercise: string, state: Json, exerciseDir: s
     fs.writeFileSync(path.join(tmp, 'viewer.html'), buildViewer(data))
     fs.writeFileSync(path.join(tmp, 'README.md'), exportReadme(name, exercise, exportedAt, conversations, files.length))
 
+    // TRIO_EXPORT_DIR asks for the folder itself instead of a zip (the page uses it to write the interview summary)
+    const folder = process.env.TRIO_EXPORT_DIR
+    if (folder) {
+      fs.mkdirSync(folder, { recursive: true })
+      fs.cpSync(tmp, folder, { recursive: true })
+      console.log(`\nExported ${files.length} files, ${sessions.length} Claude Code sessions, ${chats.length} chat threads`)
+      console.log(folder)
+      return
+    }
+
     const outDir = path.join(ROOT, 'exports')
     fs.mkdirSync(outDir, { recursive: true })
     const zipPath = path.join(outDir, `${outName}.zip`)

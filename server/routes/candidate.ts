@@ -6,6 +6,7 @@ import { applyVisibility } from '../lib/visibility.js';
 import { isSafeCandidateName } from '../lib/candidate-name.js';
 import { roleForRequest } from './presence.js';
 import { currentExerciseId, currentExercisePath } from '../lib/default-exercise.js';
+import { endedAt } from '../lib/interview-end.js';
 
 function interviewerOnly(request: FastifyRequest, reply: FastifyReply): boolean {
   if (roleForRequest(request) === 'interviewer') return true;
@@ -45,9 +46,14 @@ export async function registerCandidateRoutes(server: FastifyInstance) {
   // Is this screen's candidate the one the platform is working on? The name of the active one is for the interviewer only.
   server.get('/api/session/status', async (request: FastifyRequest, reply: FastifyReply) => {
     const { name } = request.query as { name?: string };
-    const active = getActiveSession()?.candidateName ?? null;
+    const session = getActiveSession();
+    const active = session?.candidateName ?? null;
+    // Whether the interviewer ended this interview: the candidate's screen closes, the interviewer's shows the summary
+    const ended = name && session && active === name ? endedAt(name, session.exerciseId) : null;
     reply.header('cache-control', 'no-store').send({
       isActive: !!name && active === name,
+      ended: !!ended,
+      endedAt: ended,
       ...(roleForRequest(request) === 'interviewer' ? { active } : {}),
     });
   });

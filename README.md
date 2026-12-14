@@ -58,7 +58,7 @@ The candidate picks the assistant from the ones you allowed, and you see the sam
   </tr>
 </table>
 
-You allow the ones you want in `make config`. The three terminal assistants run inside the operating system's sandbox (macOS for now), limited to the candidate's own folder, and they use your own account or your model router, whose key never reaches them. The chat is the one for people who have not used a terminal assistant, and the one closest to the assistants of the editors they already know. You can follow them, look around on your own, edit files, and reveal the later phases of an exercise when they are ready. At the end `make export` zips their code and every conversation for the `evaluate-candidate` skill to review.
+You allow the ones you want in `make config`. The three terminal assistants run inside the operating system's sandbox (macOS for now), limited to the candidate's own folder, and they use your own account or your model router, whose key never reaches them. The chat is the one for people who have not used a terminal assistant, and the one closest to the assistants of the editors they already know. You can follow them, look around on your own, edit files, and reveal the later phases of an exercise when they are ready. When you end the interview, the candidate sees that it is over and you can have an interview summary written from the logs. `make export` then zips their code and every conversation for the `evaluate-candidate` skill to review.
 
 <table>
   <tr>

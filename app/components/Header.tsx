@@ -31,6 +31,12 @@ interface HeaderProps {
   onSwitchCandidate?: () => void;
   /** Back to the first page, where the web interface or the person's own IDE is chosen */
   onGoHome?: () => void;
+  /** The interviewer ended this interview: the header says so and opens the summary */
+  ended?: boolean;
+  /** Interviewer only: ask to end the interview */
+  onEndInterview?: () => void;
+  /** Interviewer only: open the page with the summary of an interview that was ended */
+  onOpenSummary?: () => void;
 }
 
 function FollowSwitch({ interviewerView }: { interviewerView?: boolean }) {
@@ -57,7 +63,7 @@ function FollowSwitch({ interviewerView }: { interviewerView?: boolean }) {
   );
 }
 
-export function Header({ isConnected, inactive, onResolveInactive, exerciseTitle, candidateName, onSave, onEditName, saveState = 'idle', onShowShortcuts, interviewerView, onSwitchCandidate, onGoHome }: HeaderProps) {
+export function Header({ isConnected, inactive, onResolveInactive, exerciseTitle, candidateName, onSave, onEditName, saveState = 'idle', onShowShortcuts, interviewerView, onSwitchCandidate, onGoHome, ended, onEndInterview, onOpenSummary }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const otherOnline = useOtherSideOnline();
   const [following, setFollowing] = useFollowing();
@@ -138,6 +144,16 @@ export function Header({ isConnected, inactive, onResolveInactive, exerciseTitle
                 {candidateName}
               </span>
             </button>
+            {interviewerView && ended && onOpenSummary && (
+              <button
+                onClick={onOpenSummary}
+                data-testid="interview-ended-chip"
+                title="The interview is over. Open the summary."
+                className="flex-shrink-0 rounded-full border border-amber-400 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition-colors hover:bg-amber-200 dark:border-amber-500 dark:bg-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-900/60"
+              >
+                Interview ended
+              </button>
+            )}
             {otherOnline && <FollowSwitch interviewerView={interviewerView} />}
             {interviewerView && (
               <>
@@ -312,6 +328,23 @@ export function Header({ isConnected, inactive, onResolveInactive, exerciseTitle
                   <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${following ? 'left-3.5' : 'left-0.5'}`} />
                 </span>
               </button>
+              )}
+              {interviewerView && (ended ? onOpenSummary : onEndInterview) && (
+                <>
+                  <hr className="my-1 border-gray-100 dark:border-gray-700"/>
+                  <button
+                    onClick={() => { setShowMenu(false); (ended ? onOpenSummary : onEndInterview)?.(); }}
+                    data-testid={ended ? 'menu-interview-summary' : 'menu-end-interview'}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-gray-50 dark:hover:bg-gray-700 ${ended ? 'text-gray-700 dark:text-gray-300' : 'text-red-600 dark:text-red-400'}`}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4" stroke="currentColor" strokeWidth="2">
+                      {ended
+                        ? <path d="M9 12h6M9 16h6M9 8h2M7 3h7l5 5v13H7z" strokeLinecap="round" strokeLinejoin="round"/>
+                        : <path d="M5 3v18M5 4h12l-2 4 2 4H5" strokeLinecap="round" strokeLinejoin="round"/>}
+                    </svg>
+                    {ended ? 'Interview summary' : 'End interview'}
+                  </button>
+                </>
               )}
               {onGoHome && (
                 <>
