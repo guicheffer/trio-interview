@@ -33,10 +33,12 @@ Before a real interview, run a dry run with a made up candidate:
 
 ## After
 
-1. `make stop`.
-2. `make export CANDIDATE=<name> EXERCISE=<id>` writes a zip with the code, every conversation and a `viewer.html`.
-3. Ask your agent to run the `evaluate-candidate` skill on the zip.
-4. `make delete` when you no longer need the candidate's work. Their folder holds their code and a copy of the OpenCode login.
+1. In the settings menu choose **End interview**. The candidate's screen says the interview is over, and their editor, terminal and assistant stop. **Resume interview** takes it back.
+2. Press **Write the summary**. Claude Code reads what was logged (every conversation, the terminal output and the final code) and writes the story of the interview, end to end, in a minute or two. Nobody records what was said out loud, so it comes from the logs. To use another tool, run `make export` and ask your agent to run the `summarize-interview` skill on it.
+3. `make stop`.
+4. `make export CANDIDATE=<name> EXERCISE=<id>` writes a zip with the code, every conversation and a `viewer.html`.
+5. Ask your agent to run the `evaluate-candidate` skill on the zip.
+6. `make delete` when you no longer need the candidate's work. Their folder holds their code and a copy of the OpenCode login.
 
 ## Judging an interview with an assistant
 

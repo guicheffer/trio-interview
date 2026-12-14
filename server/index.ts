@@ -16,6 +16,7 @@ import { checkAll } from './lib/agent-mode.js';
 import { registerUiStateRoutes } from './routes/ui-state.js';
 import { registerPresenceRoutes, roleForRequest } from './routes/presence.js';
 import { registerInterviewerRoutes } from './routes/interviewer.js';
+import { endedGate, registerInterviewEndRoutes } from './routes/interview-end.js';
 import { runAiHealthCheck } from './lib/ai-healthcheck.js';
 import { registerAiStatusRoutes } from './routes/ai-status.js';
 import { originGuard } from './lib/origin-guard.js';
@@ -45,6 +46,9 @@ server.addHook('onRequest', originGuard);
 // A candidate gets an answer only with the secret from this interview's link (see access-gate.ts)
 server.addHook('onRequest', accessGate);
 
+// After the interviewer ends the interview the candidate gets only the answer that says so (see routes/interview-end.ts)
+server.addHook('onRequest', endedGate);
+
 // The browser only talks to port 3000, which proxies here, so only the app itself needs CORS
 await server.register(cors, {
   origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
@@ -62,6 +66,7 @@ await server.register(registerWatcherRoutes);
 await server.register(registerUiStateRoutes);
 await server.register(registerPresenceRoutes);
 await server.register(registerInterviewerRoutes);
+await server.register(registerInterviewEndRoutes);
 await server.register(registerTerminalRoutes);
 await server.register(registerAgentRoutes);
 await server.register(registerDatabaseRoutes);

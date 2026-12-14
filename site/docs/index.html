@@ -68,6 +68,8 @@
 </ul>
 <h2 id="after">After</h2>
 <ol>
+<li>In the settings menu choose <strong>End interview</strong>. The candidate&#39;s screen says the interview is over, and their editor, terminal and assistant stop. <strong>Resume interview</strong> takes it back.</li>
+<li>Press <strong>Write the summary</strong>. Claude Code reads what was logged (every conversation, the terminal output and the final code) and writes the story of the interview, end to end, in a minute or two. Nobody records what was said out loud, so it comes from the logs. To use another tool, run <code>make export</code> and ask your agent to run the <code>summarize-interview</code> skill on it.</li>
 <li><code>make stop</code>.</li>
 <li><code>make export CANDIDATE=&lt;name&gt; EXERCISE=&lt;id&gt;</code> writes a zip with the code, every conversation and a <code>viewer.html</code>.</li>
 <li>Ask your agent to run the <code>evaluate-candidate</code> skill on the zip.</li>
