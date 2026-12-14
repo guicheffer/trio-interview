@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { useAction } from '../lib/actions';
 import { useTerminalMenu } from '../lib/useTerminalMenu';
 import { registerFileLinks } from '../lib/terminalFileLinks';
 import { ClaudeCodeIcon } from './ClaudeCodeIcon';
@@ -34,6 +35,9 @@ export function AgentTerminal({ interviewer, tool, files, onOpenFile, onChange }
   const { theme } = useTheme();
 
   const xtermRef = useRef<any>(null);
+  // The same action the chat answers to, so Focus the AI input (palette, shortcut) lands in whichever assistant is on screen
+  useAction('chat:focus', () => xtermRef.current?.focus());
+  const focusNewTerminal = useRef(false);
   useTerminalMenu({ host: termRef, getTerm: () => xtermRef.current, kind: 'assistant', connected, deps: [restartKey, tool] });
 
   useEffect(() => {
@@ -70,6 +74,7 @@ export function AgentTerminal({ interviewer, tool, files, onOpenFile, onChange }
       term.open(termRef.current);
       xtermRef.current = term;
       fit.fit();
+      if (focusNewTerminal.current) { focusNewTerminal.current = false; term.focus(); }
 
       // Copy with a selection; without one the key goes to the program (Ctrl+C interrupts it)
       term.attachCustomKeyEventHandler((e: KeyboardEvent) => {
@@ -131,12 +136,21 @@ export function AgentTerminal({ interviewer, tool, files, onOpenFile, onChange }
 
   const restart = async () => {
     try { await fetch('/api/agent-terminal/restart', { method: 'POST' }); } catch {}
+    focusNewTerminal.current = true;   // the person pressed Restart here, so the new terminal takes the keyboard
     setRestartKey(k => k + 1);
   };
 
   return (
     <div className="flex h-full flex-col bg-gray-900 dark:bg-gray-950">
-      <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-700 bg-gray-800 px-3 py-1.5">
+      <div
+        className="flex flex-shrink-0 items-center justify-between border-b border-gray-700 bg-gray-800 px-3 py-1.5"
+        onMouseDown={(e) => {
+          // A click on the strip above the terminal (not on its buttons) puts the keyboard in the assistant
+          if ((e.target as HTMLElement).closest('button')) return;
+          e.preventDefault();
+          xtermRef.current?.focus();
+        }}
+      >
         <div className="flex items-center gap-2">
           {tool === 'claude-code' ? <ClaudeCodeIcon /> : tool === 'pi' ? <PiIcon /> : <OpenCodeIcon />}
           <span className="text-xs font-medium text-gray-200">{tool === 'claude-code' ? 'Claude Code' : tool === 'pi' ? 'Pi' : 'OpenCode'}</span>

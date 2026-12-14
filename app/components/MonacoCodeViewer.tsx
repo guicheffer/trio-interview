@@ -377,6 +377,8 @@ export function MonacoCodeViewer({ filePath, readOnly = false, aiLocked = false,
   const saveAgainRef = useRef(false);
   const doSave = useCallback(async (valueToSave: string): Promise<void> => {
     if (!filePath) return;
+    // A read only file (locked by the exercise) has nothing of the candidate's to save, and the server would refuse it
+    if (menuStateRef.current.readOnly) return;
     // One save at a time, so an older request can never land after a newer one; the latest text goes right after
     if (savingRef.current) {
       saveAgainRef.current = true;
@@ -393,6 +395,12 @@ export function MonacoCodeViewer({ filePath, readOnly = false, aiLocked = false,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: valueToSave }),
       });
+      // 403 is the platform saying no (a locked file, or the interview was ended): a warning, not an error the page shows as a crash
+      if (res.status === 403) {
+        console.warn('[Monaco] Save refused (read only or the interview ended)');
+        notifySaveState('idle');
+        return;
+      }
       if (!res.ok) throw new Error(`Save failed: HTTP ${res.status}`);
       lastSavedRef.current = Date.now();
       hasLocalEditsRef.current = false;
